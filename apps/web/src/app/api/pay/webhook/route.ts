@@ -1,0 +1,74 @@
+import { logAudit } from "@/lib/audit-store";
+import { NextResponse } from "next/server";
+import { getPaymentsConfig, markOrderNotificationQueued, paidCheckoutOrder, recordOrderForNotification, verifyStripeSignature } from "@/lib/payments";
+import { readBoundedBody, RequestBodyTooLarge } from "@/lib/request-body";
+import { isSandbox } from "@/lib/sandbox";
+import { enqueueWebhook, runWebhookQueue } from "@/lib/webhooks";
+
+/** Runs work after the response on Cloudflare (waitUntil); elsewhere lets it continue unawaited. */
+async function inBackground(work: Promise<unknown>): Promise<void> {
+  const safe = work.catch((e) => console.error("[edgepress] background webhook delivery failed:", e instanceof Error ? e.message : e));
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    getCloudflareContext().ctx.waitUntil(safe);
+  } catch { void safe; }
+}
+
+export const dynamic = "force-dynamic";
+
+/** Stripe can report a paid session at checkout or after delayed settlement. */
+export async function POST(request: Request) {
+  if (isSandbox()) return NextResponse.json({ error: "Payments are disabled in the sandbox" }, { status: 503 });
+  const sig = request.headers.get("stripe-signature") ?? "";
+  if (!sig || sig.length > 4096) return NextResponse.json({ error: "Bad signature" }, { status: 400 });
+
+  const cfg = await getPaymentsConfig();
+  if (!cfg.stripeWebhookSecret) return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
+
+  let payload: string;
+  try {
+    // Preserve the exact text of Stripe's signed payload.
+    payload = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await readBoundedBody(request, 256 * 1024));
+  } catch (error) {
+    return NextResponse.json({ error: "Invalid webhook body" }, { status: error instanceof RequestBodyTooLarge ? 413 : 400 });
+  }
+  if (!verifyStripeSignature(payload, sig, cfg.stripeWebhookSecret)) {
+    return NextResponse.json({ error: "Bad signature" }, { status: 400 });
+  }
+
+  let event: { type?: unknown; data?: { object?: unknown } };
+  try {
+    event = JSON.parse(payload);
+  } catch {
+    return NextResponse.json({ error: "Invalid webhook body" }, { status: 400 });
+  }
+  if (event?.type === "checkout.session.completed" || event?.type === "checkout.session.async_payment_succeeded") {
+    const input = paidCheckoutOrder(event.data?.object);
+    if (!input) {
+      // Signed by Stripe but not matched to this site's checkout (e.g. foreign session, missing secret after a
+      // rotation). Keep it for reconciliation instead of silently dropping a paid session.
+      const session = event.data?.object as { id?: unknown; amount_total?: unknown; currency?: unknown; payment_status?: unknown } | undefined;
+      if (session?.payment_status === "paid") {
+        const detail = `${String(session.id).slice(0, 80)} ${String(session.amount_total)} ${String(session.currency).slice(0, 8)}`;
+        console.error("[edgepress] paid Stripe session could not be matched to a checkout:", detail);
+        await logAudit({ action: "payment_unmatched", role: null, detail }).catch(() => {});
+      }
+      return NextResponse.json({ received: true });
+    }
+    const order = await recordOrderForNotification(input).catch(() => undefined);
+    if (order === undefined) return NextResponse.json({ error: "Could not record payment" }, { status: 503 });
+    if (order) {
+      let queued: boolean;
+      try {
+        queued = await enqueueWebhook("order.paid", { order }, order.id);
+        await markOrderNotificationQueued(order.sessionId);
+      } catch {
+        // Ask Stripe to retry. The saved order still marks a pending notification.
+        return NextResponse.json({ error: "Could not queue payment notification" }, { status: 503 });
+      }
+      // Deliver after responding: Stripe only needs to know the order is stored.
+      if (queued) await inBackground(runWebhookQueue());
+    }
+  }
+  return NextResponse.json({ received: true });
+}

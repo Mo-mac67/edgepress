@@ -1,0 +1,105 @@
+name: Release
+
+# Runs only in the public repository, and only after CI passed on that exact commit of main. Builds the prebuilt
+# Cloudflare bundle, attests it, publishes tag v<version>, then deletes every OLDER release and tag: only the
+# latest version is downloadable (older versions are listed in CHANGELOG.md only).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write      # signs the build provenance (Sigstore via GitHub)
+  attestations: write  # stores it; installers check it before deploying
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'Mo-mac67/edgepress' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Decide the version
+        id: v
+        run: |
+          VER="$(node -p "require('./apps/web/package.json').version")"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VER" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/setup-node@v7
+        if: steps.v.outputs.exists == 'false'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Build the Cloudflare bundle
+        if: steps.v.outputs.exists == 'false'
+        working-directory: apps/web
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/make-release-bundle.mjs
+          cd release-bundle && zip -qr ../edgepress-worker.zip . && cd ..
+          sha256sum edgepress-worker.zip | tee edgepress-worker.zip.sha256
+
+      - name: Attest build provenance
+        if: steps.v.outputs.exists == 'false'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: apps/web/edgepress-worker.zip
+
+      - name: Release notes from CHANGELOG.md
+        if: steps.v.outputs.exists == 'false'
+        run: |
+          VER="${{ steps.v.outputs.tag }}"; VER="${VER#v}"
+          awk -v v="$VER" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f {print}' CHANGELOG.md > RELEASE_NOTES.md
+          [ -s RELEASE_NOTES.md ] || echo "See CHANGELOG.md for details." > RELEASE_NOTES.md
+
+      - name: Publish the release
+        if: steps.v.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.event.workflow_run.head_sha || github.sha }}
+          name: "EdgePress ${{ steps.v.outputs.tag }}"
+          body_path: RELEASE_NOTES.md
+          prerelease: ${{ contains(steps.v.outputs.tag, '-') }}
+          make_latest: ${{ !contains(steps.v.outputs.tag, '-') }}
+          files: |
+            apps/web/edgepress-worker.zip
+            apps/web/edgepress-worker.zip.sha256
+            edgepress.ps1
+            install.sh
+
+      - name: Remove every older release and tag
+        if: steps.v.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: ${{ steps.v.outputs.tag }}
+        run: |
+          gh release list --limit 200 --json tagName --jq '.[].tagName' | while read -r t; do
+            [ "$t" = "$KEEP" ] || gh release delete "$t" --yes --cleanup-tag
+          done
+          git ls-remote --tags origin | awk '{print $2}' | sed 's#refs/tags/##' | grep -v '\^{}' | while read -r t; do
+            [ "$t" = "$KEEP" ] || git push origin ":refs/tags/$t" || true
+          done
+
+      - uses: actions/setup-node@v7
+        if: steps.v.outputs.exists == 'false'
+        with:
+          node-version: 22
+      - name: Scaffold from the published tag exactly as a user would
+        if: steps.v.outputs.exists == 'false'
+        run: node packages/create-edgepress/bin/index.mjs tag-site --no-install && test -f tag-site/package.json

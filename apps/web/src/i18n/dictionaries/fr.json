@@ -1,0 +1,53 @@
+{
+  "nav": {
+    "quote": "Nous joindre"
+  },
+  "contact": {
+    "form": {
+      "heading": "Envoyer un message",
+      "name": "Nom complet",
+      "namePlaceholder": "Votre nom",
+      "email": "Adresse courriel",
+      "emailPlaceholder": "vous@example.com",
+      "phone": "Numéro de téléphone",
+      "phonePlaceholder": "Votre numéro de téléphone",
+      "city": "Ville ou région",
+      "cityPlaceholder": "Votre ville",
+      "budget": "Budget estimé",
+      "timeline": "Échéance souhaitée",
+      "timelines": [
+        "Dès que possible",
+        "D’ici un mois",
+        "Dans quelques mois",
+        "Flexible"
+      ],
+      "message": "Message",
+      "messagePlaceholder": "Dites-nous comment nous pouvons vous aider.",
+      "preferredTimes": "Meilleurs moments pour vous joindre",
+      "times": [
+        "Matins en semaine",
+        "Après-midis en semaine",
+        "Soirs en semaine",
+        "Fins de semaine"
+      ],
+      "submit": "Envoyer le message",
+      "submitting": "Envoi…",
+      "successTitle": "Message reçu",
+      "success": "Merci de nous avoir contactés.",
+      "another": "Envoyer un autre message",
+      "errorGeneric": "Le message n’a pas pu être envoyé. Veuillez réessayer.",
+      "errorName": "Veuillez saisir votre nom.",
+      "errorEmail": "Veuillez saisir une adresse courriel valide.",
+      "errorPhone": "Veuillez saisir un numéro de téléphone valide."
+    }
+  },
+  "footer": {
+    "quickLinksTitle": "Explorer",
+    "contactTitle": "Contact",
+    "rights": "Tous droits réservés."
+  },
+  "legal": {
+    "privacyTitle": "Politique de confidentialité",
+    "termsTitle": "Conditions d’utilisation"
+  }
+}

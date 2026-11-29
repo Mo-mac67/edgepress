@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS edgepress_docs (key TEXT PRIMARY KEY, value TEXT NOT NULL);
