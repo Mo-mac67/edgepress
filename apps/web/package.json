@@ -1,0 +1,63 @@
+{
+  "name": "edgepress-web",
+  "version": "3.6.1",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint",
+    "backup": "node scripts/backup.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "clean": "node scripts/clean-build.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "node scripts/cf-deploy.mjs --preview",
+    "cf:deploy": "node scripts/cf-deploy.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:integration": "node tests/integration/run.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint:strict": "eslint --max-warnings 0",
+    "audit:release": "npm audit --audit-level=low",
+    "migrate:kv-to-d1": "node scripts/migrate-kv-to-d1.mjs",
+    "test:standalone": "node tests/standalone/security-booking.cjs && node tests/standalone/auth-recovery.cjs"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@fluentui/react-icons": "^2.0.347",
+    "@opennextjs/cloudflare": "^1.20.19",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/extension-placeholder": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "htmlparser2": "^10.1.0",
+    "next": "16.4.6",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.4",
+    "@electric-sql/pglite-socket": "^0.2.7",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "pg": "^8.22.0",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.18",
+    "sharp": "^0.35.0",
+    "proxy-addr": "^2.0.8"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

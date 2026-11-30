@@ -1,0 +1,10 @@
+node_modules
+.next
+.open-next
+.wrangler
+.git
+data
+backups
+*.log
+.env*
+.claude

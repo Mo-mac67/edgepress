@@ -1,0 +1,183 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "staging/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    name: Typecheck + Lint + Unit tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint:strict
+      - name: Toolkit scripts parse (PowerShell + bash)
+        working-directory: .
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/edgepress.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Host "::error file=edgepress.ps1,line=$($_.Extent.StartLineNumber)::$($_.Message)" }; exit 1 }
+          bash -n install.sh
+      - name: Admin translation catalog is current
+        run: node scripts/extract-admin-strings.mjs && git diff --exit-code src/components/admin/ui-catalog.json
+      - run: npm test
+      - run: npm run test:standalone
+      - run: npm run audit:release
+      - run: npm run build
+      # themes/*.edgepress-theme.json are generated from the gallery in
+      # packages/core — fail if someone edited one by hand or forgot to re-run.
+      - name: Exported theme files match the gallery
+        run: node scripts/export-themes.mjs --check
+        working-directory: .
+
+  quality-gate:
+    name: Typecheck + Lint + Unit tests
+    needs: quality
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all quality jobs to pass
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+        run: test "$QUALITY_RESULT" = success
+
+  integration:
+    name: Integration API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: node tests/integration/run.mjs
+
+  docker:
+    name: Docker build + smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t edgepress:ci -f apps/web/Dockerfile .
+
+      - name: Run container
+        run: |
+          docker run -d --name edgepress -e ADMIN_SECRET=ci-only-not-a-real-secret-123456789 -e SETUP_TOKEN=ci-only-not-a-real-setup-token-123456789 -e EDGEPRESS_INSECURE_HTTP=1 -p 3000:3000 -v edgepress-ci-data:/data edgepress:ci
+          # Wait for the server to answer (up to ~90s)
+          for i in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/setup || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          curl -sf http://localhost:3000/api/setup | grep -q '"done":false'
+
+      - name: Smoke test (setup → login → page live)
+        run: |
+          set -e
+          JAR=$(mktemp)
+          # First-run setup creates the Owner account
+          curl -sf -c "$JAR" -X POST http://localhost:3000/api/setup \
+            -H 'Content-Type: application/json' \
+            -d '{"siteName":"CI Smoke","password":"ci-password-1","setupToken":"ci-only-not-a-real-setup-token-123456789"}' | grep -q '"ok":true'
+          # Login works
+          curl -sf -b "$JAR" -c "$JAR" -X POST http://localhost:3000/api/admin/login \
+            -H 'Content-Type: application/json' \
+            -d '{"password":"ci-password-1"}' | grep -q '"role":"super"'
+          # Public pages render
+          curl -sf -o /dev/null http://localhost:3000/en
+          curl -sf -o /dev/null http://localhost:3000/sitemap.xml
+          # Content API 404s an unknown type (route wired)
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/content/nope)
+          [ "$code" = "404" ]
+          echo "Docker smoke test passed"
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker logs edgepress
+
+  release-tag:
+    name: Installer template tag exists
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Mo-mac67/edgepress'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: CLI version matches the pushed tag and the tarball downloads
+        run: |
+          v="v$(node -p "require('./packages/create-edgepress/package.json').version")"
+          [ "$v" = "${GITHUB_REF_NAME}" ] || { echo "create-edgepress $v != tag ${GITHUB_REF_NAME}"; exit 1; }
+          curl -fsSIL "https://codeload.github.com/${{ github.repository }}/tar.gz/refs/tags/${GITHUB_REF_NAME}" >/dev/null
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Scaffold from the published tag exactly as a user would
+        run: node packages/create-edgepress/bin/index.mjs tag-site --no-install && test -f tag-site/package.json
+
+  installer:
+    name: Installer scaffolds a buildable project
+    # Downloads the template from GitHub, so it runs in the public repository only.
+    if: github.repository == 'Mo-mac67/edgepress'
+    runs-on: ubuntu-latest
+    # The published create-edgepress once shipped a scaffold with no
+    # packages/{core,ai} while tsconfig still aliased @edgepress/* at it, so
+    # `npx create-edgepress` produced a project that could not build — and
+    # nothing caught it. This job runs the CLI exactly as a new user would.
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Scaffold from this commit's CLI
+        run: |
+          node packages/create-edgepress/bin/index.mjs my-site --no-install
+        env:
+          # Pull the template from the branch under test, not from main.
+          EDGEPRESS_REPO: ${{ github.repository }}
+          EDGEPRESS_BRANCH: ${{ github.head_ref || github.ref_name }}
+
+      - name: The scaffold must be self-contained
+        run: |
+          cd my-site
+          test -d packages/core/src || { echo "::error::scaffold is missing packages/core"; exit 1; }
+          test -d packages/ai/src   || { echo "::error::scaffold is missing packages/ai"; exit 1; }
+          # aliases must point inside the scaffold, not at a monorepo parent
+          grep -q '"@edgepress/core": \["./packages/core/src/index.ts"\]' tsconfig.json \
+            || { echo "::error::tsconfig @edgepress aliases were not rewritten"; exit 1; }
+          # no personal deploy config may ever ship in a scaffold
+          ! grep -rqE 'cfat_|CLOUDFLARE_API_TOKEN=' . || { echo "::error::scaffold contains a credential"; exit 1; }
+
+      - name: It must actually build
+        run: |
+          cd my-site
+          npm install --no-audit --no-fund
+          npm run build

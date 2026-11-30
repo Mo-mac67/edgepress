@@ -1,0 +1,44 @@
+# Run EdgePress locally or on any server with one command (from apps/web):
+#   docker compose up -d
+# Then open http://localhost:3000 — the first-run setup wizard guides the rest.
+services:
+  edgepress:
+    build:
+      # Repo root — the app consumes packages/core + packages/ai as source.
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Filesystem storage — no external services needed.
+      EDGEPRESS_STORAGE: fs
+      EDGEPRESS_MEDIA: fs
+      DATA_DIR: /data
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      ADMIN_SECRET: ${ADMIN_SECRET:?Set ADMIN_SECRET in .env}
+      SETUP_TOKEN: ${SETUP_TOKEN:?Set SETUP_TOKEN in .env}
+      EDGEPRESS_INSECURE_HTTP: ${EDGEPRESS_INSECURE_HTTP:-0}
+      # Set to 1 behind the bundled Caddy proxy (profile "proxy") or any proxy that overwrites X-Real-IP.
+      EDGEPRESS_TRUST_PROXY: ${EDGEPRESS_TRUST_PROXY:-}
+      # Optional: bring your own AI key (or configure it in the admin panel).
+      # ANTHROPIC_API_KEY: ""
+    volumes:
+      - edgepress-data:/data
+    restart: unless-stopped
+
+  # Optional TLS proxy: docker compose --profile proxy up -d  (needs SITE_DOMAIN and EDGEPRESS_TRUST_PROXY=1)
+  caddy:
+    image: caddy:2
+    profiles: ["proxy"]
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [edgepress]
+    restart: unless-stopped
+
+volumes:
+  edgepress-data:
+  caddy-data:

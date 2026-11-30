@@ -1,0 +1,63 @@
+import FA_CATALOG from "./i18n-fa-catalog.json";
+/* Hand-written Persian for the admin frame. Keys are the English text. */
+const FA_FRAME: Record<string, string> = {
+  // 3.2.2–3.6
+  "{done} of {total} done": "{done} از {total} انجام شد",
+  "Free Workers AI or your own key powers the builder, writer and translator.": "Workers AI رایگان یا کلید خودتان، سازنده، نویسنده و مترجم را راه می‌اندازد.",
+  "Logo, colours and fonts in Appearance.": "لوگو، رنگ‌ها و فونت‌ها در «ظاهر».", "Move from workers.dev to your own address, safely.": "انتقال امن از workers.dev به نشانی خودتان.",
+  "Open AI settings": "تنظیمات هوش مصنوعی", "Open Appearance": "باز کردن «ظاهر»", "Open Security": "باز کردن «امنیت»", "Open pages": "باز کردن صفحه‌ها",
+  "Protects the admin even if your password leaks.": "حتی اگر گذرواژه لو برود، مدیریت را محافظت می‌کند.", "Show me how": "نشانم بده", "Start tour": "شروع تور",
+  "Where everything is, and the Ctrl+K shortcut.": "همه‌چیز کجاست، و میان‌بُر Ctrl+K.", "Your password is set.": "گذرواژه تنظیم شده است.",
+  "Add staff": "افزودن کارمند", Approvals: "تأییدها", "Approve and publish": "تأیید و انتشار", Approve: "تأیید", By: "توسط", Change: "تغییر",
+  "Changes requested": "نیاز به اصلاح", "Changes awaiting approval": "تغییرات در انتظار تأیید", "Awaiting approval": "در انتظار تأیید",
+  Data: "داده‌ها", Deposit: "پیش‌پرداخت", "Deposit currency": "واحد پول پیش‌پرداخت", "Download report": "دریافت گزارش",
+  "Import as drafts": "درون‌ریزی به‌صورت پیش‌نویس", "Import finished": "درون‌ریزی تمام شد", Indexed: "فهرست‌شده", Item: "مورد",
+  "Keep as drafts": "پیش‌نویس بماند", "Last backup": "آخرین پشتیبان", Health: "سلامت", "Load more": "بیشتر",
+  "Note for the author (optional)": "یادداشت برای نویسنده (اختیاری)", "Nothing is public yet. Preview the drafts in": "هنوز چیزی عمومی نیست. پیش‌نویس‌ها را ببینید در",
+  "Prepare downgrade": "آماده‌سازی برای نسخه‌ی قدیمی‌تر", "Before installing a version older than 3.3": "پیش از نصب نسخه‌ای قدیمی‌تر از 3.3",
+  "Previous version restored": "نسخه‌ی قبلی برگشت", "Publish the new design": "انتشار طرح جدید", Rebuild: "بازسازی",
+  "Send back": "برگرداندن", "Send back for changes": "برگرداندن برای اصلاح", "Sent to the owner for approval": "برای تأیید به مالک فرستاده شد",
+  "Services offered": "خدمات ارائه‌شده", "Staff and resources": "کارکنان و منابع", "Staff name": "نام کارمند", State: "وضعیت", Stored: "ذخیره‌شده",
+  "Undo last publish": "لغو آخرین انتشار", "Undo publish": "لغو انتشار", "Undo the last publish?": "آخرین انتشار لغو شود؟",
+  "The page goes back to the version that was live before it. The current version stays in its history.": "صفحه به نسخه‌ای برمی‌گردد که پیش از آن منتشر بود. نسخه‌ی فعلی در تاریخچه می‌ماند.",
+  "Visitors see it right away. You can undo the publish from the Pages list.": "بازدیدکنندگان بلافاصله آن را می‌بینند. می‌توانید انتشار را از فهرست صفحه‌ها لغو کنید.",
+  "Your team's changes wait here. Preview them privately, then publish or send them back.": "تغییرات تیم شما اینجا منتظر می‌ماند. خصوصی پیش‌نمایش کنید، سپس منتشر کنید یا برگردانید.",
+  "Everything is a draft until you publish it. Download the report of what was not imported or was simplified (plugin blocks, shortcodes, shop products, custom fields)?": "همه‌چیز تا وقتی منتشر نکنید پیش‌نویس است. گزارش مواردی که درون‌ریزی نشد یا ساده شد (بلوک‌های افزونه، کدهای کوتاه، محصولات فروشگاه، فیلدهای سفارشی) را دریافت می‌کنید؟",
+  ", or publish the whole design now: pages at the same addresses move to the Trash (restorable) and the new colours and menu go live.": "، یا کل طرح را همین حالا منتشر کنید: صفحه‌هایی با همان نشانی به سطل زباله می‌روند (قابل بازگشت) و رنگ‌ها و منوی جدید فعال می‌شوند.",
+  "Disable workflow": "غیرفعال کردن گردش کار", "Enable workflow": "فعال کردن گردش کار", "Run workflow": "اجرای گردش کار", "EdgePress update": "به‌روزرسانی EdgePress",
+  "Content API": "API محتوا", "Create Custom Token": "ساخت توکن سفارشی", "Windows (PowerShell)": "ویندوز (PowerShell)", "macOS / Linux": "مک / لینوکس",
+  "Run now": "اجرا", "Working…": "در حال انجام…", Ready: "آماده", "Building…": "در حال ساخت…", "Needs repair": "نیاز به تعمیر", Waiting: "در انتظار", Records: "رکوردها",
+  Preview: "پیش‌نمایش", "Publish this?": "منتشر شود؟", "Publish these changes?": "این تغییرات منتشر شود؟", Published: "منتشر شد",
+  "Sent back to the author": "به نویسنده برگردانده شد", "Edits to a live item": "ویرایش یک مورد منتشرشده", "New, not yet live": "جدید، هنوز منتشر نشده",
+  "Staging copy: not public, no emails or payments are sent": "نسخه‌ی آزمایشی: عمومی نیست و ایمیل یا پرداختی فرستاده نمی‌شود",
+  "Confirm it's you": "تأیید هویت", "This action changes or overwrites important data. Enter your admin password to continue.": "این کار داده‌های مهم را تغییر می‌دهد یا بازنویسی می‌کند. برای ادامه، گذرواژه‌ی مدیریت را وارد کنید.",
+  Password: "گذرواژه", Confirm: "تأیید", "Authenticator code": "کد احرازگر", "Enter the current 6-digit code from your authenticator app.": "کد ۶ رقمی فعلی برنامه‌ی احرازگر را وارد کنید.", Code: "کد",
+  // frame
+  "Search pages, settings and actions": "جستجوی صفحه‌ها، تنظیمات و فرمان‌ها", Simple: "ساده", Pro: "حرفه‌ای", "Light theme": "پوسته‌ی روشن", "Dark theme": "پوسته‌ی تیره",
+  "Help and tour": "راهنما و تور", "Sign out": "خروج", "View site": "مشاهده‌ی سایت", Home: "خانه", Refresh: "بازخوانی", "Report (PDF)": "گزارش (PDF)", "Go to…": "برو به…",
+  "All time": "همه‌ی زمان‌ها", "Last {n} days": "{n} روز گذشته", "Expand navigation": "باز کردن منو", "Collapse navigation": "بستن منو", Language: "زبان",
+  Workspace: "فضای کار", Content: "محتوا", Growth: "رشد", Administration: "مدیریت",
+  Overview: "نمای کلی", Assistant: "دستیار", Leads: "سرنخ‌ها", Appointments: "نوبت‌ها", Marketplace: "بازارچه", Activity: "فعالیت", "Audit log": "گزارش تغییرات",
+  Pages: "صفحه‌ها", Menus: "منوها", Blog: "وبلاگ", Collections: "مجموعه‌ها", Forms: "فرم‌ها", Courses: "دوره‌ها", Media: "رسانه", SEO: "سئو", Newsletter: "خبرنامه", AI: "هوش مصنوعی",
+  Appearance: "ظاهر", "Site info": "اطلاعات سایت", Developer: "توسعه‌دهنده", "Your sites": "سایت‌های شما", Security: "امنیت", "Help & guide": "راهنما", Cloudflare: "کلادفلر", Updates: "به‌روزرسانی",
+  "Status, traffic and leads for this site": "وضعیت، بازدید و سرنخ‌های این سایت", "Ask questions and get work done with AI": "پرسش و انجام کار با هوش مصنوعی",
+  "Every form submission and enquiry": "همه‌ی فرم‌ها و درخواست‌ها", "Appointments, availability and reminders": "نوبت‌ها، زمان‌های آزاد و یادآوری‌ها",
+  "Create, edit and publish pages": "ساخت، ویرایش و انتشار صفحه‌ها", "Images and files in your storage": "تصاویر و فایل‌های فضای ذخیره‌سازی",
+  "Colours, fonts, logo and custom code": "رنگ، فونت، لوگو و کد سفارشی", "Password, two-factor sign-in and team": "رمز، ورود دومرحله‌ای و تیم",
+  "Traffic, security and DNS from Cloudflare": "بازدید، امنیت و DNS از کلادفلر", "Versions, automatic updates and your domain": "نسخه‌ها، به‌روزرسانی خودکار و دامنه",
+  Analytics: "آمار", Domain: "دامنه",
+  // essentials
+  Essentials: "اطلاعات اصلی", Status: "وضعیت", Address: "آدرس", Version: "نسخه", Hosting: "میزبانی", Database: "پایگاه داده", "Media storage": "فضای رسانه",
+  "Signed in as": "واردشده به‌عنوان", "Unread leads": "سرنخ‌های خوانده‌نشده", "Reporting period": "بازه‌ی گزارش", Running: "در حال اجرا", Degraded: "مشکل‌دار",
+  Healthy: "سالم", Error: "خطا", "Checking…": "در حال بررسی…", Owner: "مالک", "Team member": "عضو تیم",
+  // media
+  Upload: "بارگذاری", "Generate image": "ساخت تصویر", "New folder": "پوشه‌ی جدید", Move: "انتقال", Tag: "برچسب", Delete: "حذف", "Build search index": "ساخت نمایه‌ی جستجو",
+  "All media": "همه‌ی رسانه‌ها", Root: "ریشه", "All types": "همه‌ی نوع‌ها", Images: "تصاویر", Video: "ویدیو", Audio: "صدا", "All tags": "همه‌ی برچسب‌ها",
+  Name: "نام", Folder: "پوشه", Type: "نوع", Size: "حجم", Uploaded: "بارگذاری", Tags: "برچسب‌ها", Title: "عنوان", "Alt text": "متن جایگزین", Save: "ذخیره",
+  File: "فایل", "Write alt text": "نوشتن متن جایگزین", "Remove background": "حذف پس‌زمینه", "Upscale 2×": "بزرگ‌نمایی ۲×", Transcribe: "متن‌نویسی", "Use this image": "استفاده از این تصویر",
+  "Filter by name, alt text or tag; Enter searches by meaning": "فیلتر با نام، متن جایگزین یا برچسب؛ Enter جستجوی معنایی", "Loading…": "در حال بارگذاری…",
+  "No media yet. Drop files here or choose Upload.": "هنوز رسانه‌ای نیست. فایل را اینجا رها کنید یا «بارگذاری» را بزنید.", "Nothing matches these filters.": "چیزی با این فیلترها پیدا نشد.",
+};
+
+/** Complete Persian for the admin: the hand-written frame text plus every catalog string (shipped, no AI needed). */
+export const FA: Record<string, string> = { ...(FA_CATALOG as Record<string, string>), ...FA_FRAME };

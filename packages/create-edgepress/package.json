@@ -1,0 +1,28 @@
+{
+  "name": "create-edgepress",
+  "version": "3.6.1",
+  "description": "Scaffold a new EdgePress site — the AI-native CMS that runs free on the edge.",
+  "type": "module",
+  "bin": {
+    "create-edgepress": "bin/index.mjs"
+  },
+  "files": [
+    "bin"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mo-mac67/edgepress.git",
+    "directory": "packages/create-edgepress"
+  },
+  "keywords": [
+    "edgepress",
+    "cms",
+    "cloudflare",
+    "ai",
+    "scaffold"
+  ]
+}
