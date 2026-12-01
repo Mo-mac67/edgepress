@@ -1,0 +1,11 @@
+import type { AdminIconName } from "../AdminIcon";
+import type { BlockType } from "@/lib/cms-types";
+
+/** One icon per block type, chosen for what the block is (the editor, the structure list and the picker). */
+export const BLOCK_ICON: Record<BlockType, AdminIconName> = {
+  slideshow: "image", hero: "star", header: "text", richtext: "text", image: "image", imageText: "board", cards: "grid",
+  stats: "chart", steps: "list", gallery: "grid", testimonials: "quote", cta: "megaphone", faq: "question",
+  contactForm: "mail", video: "image", embed: "code", beforeAfter: "image", featuredProject: "building",
+  youtubeFeed: "image", newsletter: "mail", payment: "cart", booking: "calendar", html: "code", spacer: "layers",
+  columns: "columns",
+};

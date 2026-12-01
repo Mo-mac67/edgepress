@@ -1,0 +1,53 @@
+{
+  "nav": {
+    "quote": "Contact us"
+  },
+  "contact": {
+    "form": {
+      "heading": "Send a message",
+      "name": "Full name",
+      "namePlaceholder": "Your name",
+      "email": "Email address",
+      "emailPlaceholder": "you@example.com",
+      "phone": "Phone number",
+      "phonePlaceholder": "Your phone number",
+      "city": "City or region",
+      "cityPlaceholder": "Your city",
+      "budget": "Estimated budget",
+      "timeline": "Preferred timeline",
+      "timelines": [
+        "As soon as possible",
+        "Within a month",
+        "In a few months",
+        "Flexible"
+      ],
+      "message": "Message",
+      "messagePlaceholder": "Tell us how we can help.",
+      "preferredTimes": "Best times to reach you",
+      "times": [
+        "Weekday mornings",
+        "Weekday afternoons",
+        "Weekday evenings",
+        "Weekends"
+      ],
+      "submit": "Send message",
+      "submitting": "Sending…",
+      "successTitle": "Message received",
+      "success": "Thank you for getting in touch.",
+      "another": "Send another message",
+      "errorGeneric": "The message could not be sent. Please try again.",
+      "errorName": "Please enter your name.",
+      "errorEmail": "Please enter a valid email address.",
+      "errorPhone": "Please enter a valid phone number."
+    }
+  },
+  "footer": {
+    "quickLinksTitle": "Explore",
+    "contactTitle": "Contact",
+    "rights": "All rights reserved."
+  },
+  "legal": {
+    "privacyTitle": "Privacy Policy",
+    "termsTitle": "Terms of Use"
+  }
+}

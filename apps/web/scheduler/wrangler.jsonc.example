@@ -1,0 +1,1 @@
+{"name":"edgepress-scheduler","main":"worker.mjs","compatibility_date":"2025-09-23","vars":{"SITE_URL":"https://YOUR-SITE.example.com"},"triggers":{"crons":["*/15 * * * *","0 3 * * *","0 9 * * 1"]}}
