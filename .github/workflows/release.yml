@@ -58,7 +58,7 @@ jobs:
 
       - name: Attest build provenance
         if: github.repository == 'Mo-mac67/edgepress' && steps.v.outputs.exists == 'false'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: apps/web/edgepress-worker.zip
 
