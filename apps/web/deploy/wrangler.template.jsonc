@@ -1,0 +1,28 @@
+// Filled in by edgepress.ps1 / install.sh. Extra vars and cron schedules come from advanced options. Secrets (ADMIN_SECRET, SITE_URL, ...) are stored in Cloudflare,
+// never in this file.
+{
+  "name": "__NAME__",
+  "main": "edgepress-worker.mjs",
+  "compatibility_date": "2025-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },
+  "d1_databases": [{ "binding": "APP_DB", "database_name": "__DB_NAME__", "database_id": "__DB_ID__", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "__BUCKET__" }],
+  "ai": { "binding": "AI" },
+  "images": { "binding": "IMAGES" },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "workers_dev": __WORKERS_DEV__,
+  __ROUTES__
+  "vars": {
+    "EDGEPRESS_STORAGE": "d1",
+    "EDGEPRESS_MEDIA": "r2",
+    "EDGEPRESS_UPDATE_REPO": "Mo-mac67/edgepress",
+    "EDGEPRESS_WORKER_NAME": "__NAME__"__EXTRA_VARS__
+  },
+  "triggers": { "crons": __CRONS__ },
+  "ratelimits": [
+    { "name": "AUTH_RATE_LIMIT", "namespace_id": "__RL1__", "simple": { "limit": 10, "period": 60 } },
+    { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "__RL2__", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}

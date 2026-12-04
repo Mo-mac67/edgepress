@@ -1,0 +1,51 @@
+name: AI eval (mockup with a model)
+
+# Scores how well Build from mockup rebuilds four real templates from a screenshot, with a real model. Costs a few
+# cents per run on the key's account. Needs the repository secret EVAL_AI_KEY (an OpenAI key, or the provider
+# chosen below); the job stops with a message without it.
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: "AI provider (openai, anthropic, google)"
+        default: "openai"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Key present?
+        env:
+          EVAL_AI_KEY: ${{ secrets.EVAL_AI_KEY }}
+        run: |
+          if [ -z "$EVAL_AI_KEY" ]; then echo "::error::Add the repository secret EVAL_AI_KEY to run the model eval."; exit 1; fi
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Mockup eval with a model
+        env:
+          EVAL_AI_KEY: ${{ secrets.EVAL_AI_KEY }}
+          EVAL_AI_PROVIDER: ${{ inputs.provider }}
+        run: node tests/eval/run.mjs --prod --no-build --model
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ai-eval-report
+          path: apps/web/tests/eval/output
+          retention-days: 30
