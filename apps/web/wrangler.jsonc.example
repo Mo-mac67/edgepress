@@ -1,0 +1,55 @@
+{
+  // ─────────────────────────────────────────────────────────────────────────
+  // EdgePress — Cloudflare Workers config TEMPLATE.
+  // Copy this to `wrangler.jsonc`, then fill in the two account-specific values
+  // (D1 id + SITE_URL). Nothing here is secret; it just points at YOUR account.
+  //
+  //   cp wrangler.jsonc.example wrangler.jsonc
+  //   npx wrangler d1 create edgepress
+  //   npx wrangler r2 bucket create edgepress-media
+  //   npx wrangler d1 migrations apply APP_DB --remote
+  //   npm run cf:deploy
+  //
+  // Prefer no Cloudflare at all? Set EDGEPRESS_STORAGE=fs (below) and run on any
+  // Node server or Docker — see README "Self-host on any server".
+  // ─────────────────────────────────────────────────────────────────────────
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "edgepress",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".open-next/assets"
+  },
+  "d1_databases": [{ "binding": "APP_DB", "database_name": "edgepress", "database_id": "REPLACE_WITH_D1_DATABASE_ID", "migrations_dir": "migrations" }],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "edgepress-media"
+    }
+  ],
+  // Cloudflare Workers AI — the free, no-API-key default AI provider. Users can
+  // also bring their own Anthropic/OpenAI/Google keys in the admin AI panel.
+  "ai": {
+    "binding": "AI"
+  },
+  "workers_dev": true,
+  "vars": {
+    "SITE_URL": "http://localhost:3000",
+    "EDGEPRESS_STORAGE": "d1",
+    "EDGEPRESS_MEDIA": "r2"
+  },
+  // NOTE: Cloudflare cron triggers need a `scheduled` handler, which the
+  // OpenNext worker does not export — sandbox resets run at request time
+  // instead (see docs/sandbox.md), so no trigger is needed here.
+
+  // Native platform rate limit bindings. Verify namespace IDs are unique in your account.
+  "ratelimits": [
+    { "name": "AUTH_RATE_LIMIT", "namespace_id": "23001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "23002", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

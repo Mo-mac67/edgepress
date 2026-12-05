@@ -1,0 +1,23 @@
+{
+  "name": "edgepress-site",
+  "private": true,
+  "description": "Your EdgePress site on Cloudflare. Each build installs the latest verified EdgePress release.",
+  "scripts": {
+    "build": "node scripts/fetch-release.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "wrangler": "4.162.0"
+  },
+  "engines": { "node": ">=20" },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_TOKEN": {
+        "description": "A one-time setup code (at least 32 characters). Paste any long random text, for example from a password manager: you enter it once on your site's first visit to create the admin password."
+      },
+      "APP_DB": { "description": "Your site's database (pages, settings, leads). Created for you." },
+      "MEDIA": { "description": "Storage for images and files. Created for you; R2 must be enabled once on your Cloudflare account (free tier)." }
+    }
+  }
+}

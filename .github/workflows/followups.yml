@@ -1,0 +1,30 @@
+name: Lead follow-ups
+
+# Fires the automatic 3-day follow-up job once a day. The endpoint itself
+# decides who is due (leads still "new", older than FOLLOWUP_DAYS, not yet
+# followed up), so running daily is safe and idempotent.
+on:
+  workflow_dispatch: {} # allow manual runs from the Actions tab
+
+jobs:
+  followups:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping follow-up endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          # Your site's public URL. Set it as a repository *variable*
+          # (Settings → Secrets and variables → Actions → Variables), e.g.
+          # SITE_URL = https://example.com
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repo secret is not set — skipping."; exit 1
+          fi
+          if [ -z "$SITE_URL" ]; then
+            echo "SITE_URL repo variable is not set — skipping."; exit 1
+          fi
+          code=$(curl -s -o /tmp/out.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" "${SITE_URL%/}/api/cron/followups")
+          echo "HTTP $code"; cat /tmp/out.json
+          [ "$code" = "200" ]
