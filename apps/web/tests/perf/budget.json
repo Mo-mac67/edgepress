@@ -1,0 +1,5 @@
+{
+  "_note": "Lighthouse mobile (simulated slow 4G, slower CPU) on the home page of the starter site and of each built-in template. Raise a limit only with a reason in CHANGELOG.md.",
+  "minScores": { "performance": 80, "accessibility": 95, "bestPractices": 95, "seo": 95 },
+  "max": { "lcpMs": 3000, "cls": 0.1, "tbtMs": 600, "scriptKb": 220, "cssKb": 60, "totalKb": 450 }
+}

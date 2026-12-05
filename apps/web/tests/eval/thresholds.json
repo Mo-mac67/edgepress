@@ -1,0 +1,8 @@
+{
+  "template": {
+    "default": { "text": 0.9, "sectionsMin": 0.8, "colourMax": 30 }
+  },
+  "model": {
+    "default": { "text": 0.5, "sectionsMin": 0.4, "colourMax": 120 }
+  }
+}

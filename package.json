@@ -1,0 +1,16 @@
+{
+  "name": "edgepress-monorepo",
+  "private": true,
+  "version": "4.1.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build",
+    "typecheck": "npm --prefix apps/web run typecheck"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
