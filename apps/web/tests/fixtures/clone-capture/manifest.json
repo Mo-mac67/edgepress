@@ -1,0 +1,63 @@
+{
+  "format": "edgepress-clone",
+  "version": 1,
+  "tool": "3.8.0",
+  "source": "http://localhost:8765",
+  "startUrl": "http://localhost:8765/",
+  "createdAt": "2026-12-01T18:06:05.193Z",
+  "login": false,
+  "pages": [
+    {
+      "n": 1,
+      "url": "http://localhost:8765/",
+      "path": "/",
+      "title": "Maple Bakery · Fresh bread daily",
+      "file": "pages/1.json",
+      "shots": {
+        "desktop": "shots/1-desktop.jpg",
+        "mobile": "shots/1-mobile.jpg"
+      },
+      "sections": 5
+    },
+    {
+      "n": 2,
+      "url": "http://localhost:8765/about.html",
+      "path": "/about.html",
+      "title": "About · Maple Bakery",
+      "file": "pages/2.json",
+      "shots": {
+        "desktop": "shots/2-desktop.jpg",
+        "mobile": "shots/2-mobile.jpg"
+      },
+      "sections": 2
+    }
+  ],
+  "skipped": [
+    {
+      "url": "http://localhost:8765/private/secret.html",
+      "reason": "robots.txt asks robots not to read this page"
+    },
+    {
+      "url": "http://localhost:8765/menu.html",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "http://localhost:8765/contact.html",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "http://localhost:8765/jobs.html",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "http://localhost:8765/favicon.ico",
+      "reason": "file: HTTP 404"
+    }
+  ],
+  "robots": {
+    "rules": 1,
+    "sitemaps": [
+      "/sitemap.xml"
+    ]
+  }
+}

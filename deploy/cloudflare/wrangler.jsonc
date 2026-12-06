@@ -1,0 +1,29 @@
+// EdgePress on Cloudflare (created by the Deploy to Cloudflare button). Every build downloads the latest verified
+// EdgePress release into ./bundle; scripts/deploy.mjs applies database migrations, deploys, creates any missing
+// secrets and rolls back automatically if the new version is not healthy.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "edgepress",
+  "main": "bundle/edgepress-worker.mjs",
+  "compatibility_date": "2025-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  // 4.1.1: variables added in the Cloudflare dashboard stay on every deploy (an update never removes them).
+  "keep_vars": true,
+  "assets": { "binding": "ASSETS", "directory": "bundle/.open-next/assets" },
+  "d1_databases": [{ "binding": "APP_DB", "database_name": "edgepress-data", "migrations_dir": "bundle/migrations" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "edgepress-media" }],
+  "ai": { "binding": "AI" },
+  "images": { "binding": "IMAGES" },
+  "workers_dev": true,
+  "vars": {
+    "EDGEPRESS_STORAGE": "d1",
+    "EDGEPRESS_MEDIA": "r2",
+    "EDGEPRESS_UPDATE_REPO": "Mo-mac67/edgepress"
+  },
+  "triggers": { "crons": ["17 3 * * *", "*/15 * * * *"] },
+  "ratelimits": [
+    { "name": "AUTH_RATE_LIMIT", "namespace_id": "23001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "23002", "simple": { "limit": 60, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}
