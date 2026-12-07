@@ -1,0 +1,39 @@
+name: EdgePress update
+
+# Checks every day for a new EdgePress release. When one exists it records the version and pushes, and
+# Cloudflare (Workers Builds) builds, verifies and deploys it, rolling back by itself if the site is not healthy.
+# Turn automatic updates off with "Disable workflow" on this workflow's page; "Run workflow" updates now.
+
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  checks: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for a new release
+        id: v
+        run: |
+          LATEST="$(curl -fsSL -H 'Accept: application/vnd.github+json' https://api.github.com/repos/Mo-mac67/edgepress/releases/latest | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -1)"
+          CURRENT="$(tr -d '[:space:]' < EDGEPRESS_VERSION)"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          # Did Cloudflare's last build of this repository fail (for example a failed health check that rolled back)?
+          FAILED="$(curl -fsSL -H "Authorization: Bearer ${{ github.token }}" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${{ github.repository }}/commits/$(git rev-parse HEAD)/check-runs" | grep -c '"conclusion": *"failure"' || true)"
+          if [ -n "$LATEST" ] && { [ "$LATEST" != "$CURRENT" ] || [ "${FAILED:-0}" -gt 0 ]; }; then echo "new=true" >> "$GITHUB_OUTPUT"; else echo "new=false" >> "$GITHUB_OUTPUT"; fi
+          echo "Requested: $CURRENT, latest release: $LATEST, failed checks on the last build: ${FAILED:-0}"
+      - name: Trigger the update
+        if: steps.v.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          echo "${{ steps.v.outputs.latest }}" > EDGEPRESS_VERSION
+          git config user.name "edgepress-update"
+          git config user.email "edgepress-update@users.noreply.github.com"
+          git add EDGEPRESS_VERSION
+          git commit -m "Update EdgePress to ${{ steps.v.outputs.latest }}" || git commit --allow-empty -m "Rebuild EdgePress ${{ steps.v.outputs.latest }}"
+          git push

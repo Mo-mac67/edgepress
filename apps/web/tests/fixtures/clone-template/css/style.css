@@ -1,0 +1,16 @@
+@font-face { font-family: "Bloom Display"; src: url("../fonts/display.woff2") format("woff2"); font-weight: 700; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Georgia, serif; color: #2b2b2b; background: #fffaf5; font-size: 17px; }
+.navbar { position: fixed; top: 0; left: 0; right: 0; height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 48px; z-index: 10; }
+.navbar ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; }
+.navbar a { color: #fff; text-decoration: none; text-transform: uppercase; font-size: 13px; }
+.masthead { height: 640px; background: #3a2a2a url("../img/hero.png") center / cover; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.masthead-heading { font-family: "Bloom Display", Georgia, serif; font-size: 64px; font-weight: 700; text-transform: uppercase; }
+.masthead-sub { font-size: 24px; font-style: italic; margin-bottom: 24px; }
+.btn { display: inline-block; background: #c0392b; color: #fff; padding: 16px 32px; border-radius: 4px; text-transform: uppercase; font-weight: 700; text-decoration: none; }
+section { padding: 96px 48px; max-width: 1140px; margin: 0 auto; }
+h2 { font-family: "Bloom Display", Georgia, serif; font-size: 40px; text-align: center; color: #3a2a2a; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.card { background: #fff; padding: 32px; border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.08); }
+footer { background: #2b1f1f; color: #f3e9e1; padding: 48px; }
+footer a { color: #f3e9e1; }

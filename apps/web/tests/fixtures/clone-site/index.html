@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Maple Bakery · Fresh bread daily</title>
+  <meta name="description" content="Neighbourhood bakery in Toronto since 1984.">
+  <link rel="stylesheet" href="css/site.css">
+  <script>window.dataLayer = []; function gtag(){} gtag('config', 'G-TEST');</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar">Open every day 7–19 · <a href="tel:+14165550100">+1 416 555 0100</a></div>
+    <div class="bar">
+      <a href="/" class="brand"><img src="img/logo.svg" alt="Maple Bakery" class="logo" width="140" height="40"></a>
+      <nav>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="/about.html">About</a></li>
+          <li><a href="/menu.html">Menu</a>
+            <ul class="sub"><li><a href="/menu.html#bread">Bread</a></li><li><a href="/menu.html#cakes">Cakes</a></li></ul>
+          </li>
+          <li><a href="/contact.html">Contact</a></li>
+        </ul>
+      </nav>
+      <a class="btn btn-primary" href="/contact.html">Order now</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero" style="background-image:url('img/hero.png')">
+      <div class="wrap">
+        <h1>Fresh bread, every morning</h1>
+        <p>Baked by hand in Toronto since 1984.</p>
+        <a class="btn btn-primary" href="/menu.html">See the menu</a>
+        <a class="btn btn-outline" href="/about.html">Our story</a>
+      </div>
+    </section>
+    <section class="features">
+      <div class="wrap">
+        <h2>Why people love us</h2>
+        <div class="grid">
+          <div class="card"><img src="img/a.png" alt="Sourdough"><h3>Slow sourdough</h3><p>48-hour fermentation for a deep flavour.</p></div>
+          <div class="card"><img src="img/b.png" alt="Flour"><h3>Local flour</h3><p>Stone-milled grain from Ontario farms.</p></div>
+          <div class="card"><img src="img/c.png" alt="Oven"><h3>Wood oven</h3><p>A real fire for a crackling crust.</p></div>
+        </div>
+      </div>
+    </section>
+    <section class="stats">
+      <div class="wrap row">
+        <div class="stat"><strong>40</strong><span>years baking</span></div>
+        <div class="stat"><strong>12k</strong><span>loaves a month</span></div>
+        <div class="stat"><strong>4.9</strong><span>average rating</span></div>
+      </div>
+    </section>
+    <section class="faq">
+      <div class="wrap">
+        <h2>Questions</h2>
+        <details><summary>Do you deliver?</summary><p>Yes, within 5 km every morning.</p></details>
+        <details><summary>Are there vegan options?</summary><p>Most of our breads are vegan.</p></details>
+      </div>
+    </section>
+    <section class="contact">
+      <div class="wrap row">
+        <div><h2>Order a cake</h2><p>Tell us about your event and we will call you back.</p></div>
+        <form action="/send.php" method="post">
+          <label for="n">Your name</label><input id="n" name="name" required>
+          <label for="e">Email</label><input id="e" type="email" name="email" required>
+          <label for="m">Message</label><textarea id="m" name="message"></textarea>
+          <button type="submit">Send request</button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap cols">
+      <div><h4>Visit</h4><a href="/contact.html">Directions</a><a href="/menu.html">Menu</a></div>
+      <div><h4>Company</h4><a href="/about.html">About us</a><a href="/jobs.html">Jobs</a></div>
+      <div class="social"><a href="https://instagram.com/maplebakery">Instagram</a><a href="https://facebook.com/maplebakery">Facebook</a></div>
+    </div>
+    <p class="copy">© 2026 Maple Bakery</p>
+  </footer>
+  <div class="cookie-banner" style="position:fixed;bottom:0">We use cookies</div>
+</body>
+</html>

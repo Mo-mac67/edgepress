@@ -1,0 +1,6 @@
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy edgepress:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

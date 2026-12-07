@@ -1,0 +1,344 @@
+name: CI
+
+on:
+  push:
+    branches: [main, next, "staging/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      visual_update:
+        description: "Make new visual baselines (after an intended change to the look) and push them to a branch visual-baselines/<run id>"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    name: Typecheck + Lint + Unit tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint:strict
+      - name: Toolkit scripts parse (PowerShell + bash)
+        working-directory: .
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/edgepress.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Host "::error file=edgepress.ps1,line=$($_.Extent.StartLineNumber)::$($_.Message)" }; exit 1 }
+          bash -n install.sh
+      - name: Toolkit behaviour (PowerShell, with Cloudflare and the keyboard replaced)
+        working-directory: .
+        shell: pwsh
+        run: ./scripts/toolkit-ps1-test.ps1
+      - name: Toolkit behaviour (bash, with Cloudflare and the keyboard replaced)
+        working-directory: .
+        shell: bash
+        run: bash scripts/toolkit-sh-test.sh
+      - name: Admin translation catalog is current
+        run: node scripts/extract-admin-strings.mjs && git diff --exit-code src/components/admin/ui-catalog.json
+      - name: public/lux.css matches legacy/lux (4.1.2)
+        run: node scripts/build-lux-css.mjs --check
+      # The public installer job refuses a scaffold with anything that looks like a credential: check it here too.
+      - name: Nothing in a scaffold looks like a credential
+        working-directory: .
+        shell: bash
+        run: "! git grep -nE 'cfat_|CLOUDFLARE_API_TOKEN=' -- apps/web packages"
+      - run: npm test
+      - run: npm run test:standalone
+      - run: npm run audit:release
+      - run: npm run build
+      # themes/*.edgepress-theme.json are generated from the gallery in
+      # packages/core — fail if someone edited one by hand or forgot to re-run.
+      - name: Exported theme files match the gallery
+        run: node scripts/export-themes.mjs --check
+        working-directory: .
+
+  quality-gate:
+    name: Typecheck + Lint + Unit tests
+    needs: quality
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all quality jobs to pass
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+        run: test "$QUALITY_RESULT" = success
+
+  integration:
+    name: Integration API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: node tests/integration/run.mjs
+
+  browser:
+    name: Browser tests (page editor, site clone, new blocks; 1440, 768, 390 px; English and Persian)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - name: Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Production build (shared by the browser suites)
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Editor, publishing and design draft in a real browser
+        run: node tests/e2e/editor.mjs --prod --no-build
+      - name: Site clone (clone command + AI Studio), new blocks, Persian and booking in a real browser
+        run: node tests/e2e/studio.mjs --prod --no-build
+      - name: Site builder (new page, section library, drag and drop, synced sections) in a real browser
+        run: node tests/e2e/builder.mjs --prod --no-build
+      - name: Customer reviews, Google Business and text messages in a real browser
+        run: node tests/e2e/business.mjs --prod --no-build
+      - name: Forgotten owner password reset and master password sign-in in a real browser
+        run: node tests/e2e/owner-reset.mjs --prod --no-build
+      - name: Eval set (four real templates rebuilt by template import, scored)
+        run: node tests/eval/run.mjs --prod --no-build
+      - name: Performance budget (Lighthouse, mobile, on the starter site and every built-in template)
+        run: node tests/perf/run.mjs --prod --no-build
+      - name: Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: apps/web/tests/perf/output
+          if-no-files-found: ignore
+          retention-days: 7
+
+  visual:
+    name: Visual regression (admin, editor, public pages; Playwright container)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The same browser and fonts everywhere the baselines are made and checked (see tests/visual/run.mjs).
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Screenshots compared with the baselines
+        if: ${{ !inputs.visual_update }}
+        run: node tests/visual/run.mjs --prod --no-build
+      # Asked for new baselines (workflow_dispatch, visual_update): made here, in this container, and handed to the
+      # visual-baselines job, which pushes them to a branch of their own. Merge that branch to accept them.
+      - name: New baselines
+        if: ${{ inputs.visual_update }}
+        run: node tests/visual/run.mjs --prod --no-build --update
+      - if: ${{ inputs.visual_update }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines
+          path: apps/web/tests/visual/baselines
+          retention-days: 7
+      - name: Differences (baseline, actual, diff)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-differences
+          path: apps/web/tests/visual/output
+          retention-days: 14
+
+  visual-baselines:
+    name: Push the new visual baselines to visual-baselines/<run id>
+    needs: visual
+    if: ${{ inputs.visual_update }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job, only when asked: it pushes a new branch, never an existing one
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: visual-baselines
+          path: apps/web/tests/visual/baselines
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "visual-baselines/${GITHUB_RUN_ID}"
+          git add apps/web/tests/visual/baselines
+          git commit -m "Visual baselines from CI run ${GITHUB_RUN_ID}" || echo "No change"
+          git push origin "visual-baselines/${GITHUB_RUN_ID}"
+
+  workerd:
+    name: Workers runtime smoke test (workerd, local D1 + R2) and Cloudflare staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # One deploy to the shared staging Worker at a time.
+    concurrency:
+      group: cloudflare-staging
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - name: Build the release bundle (as the release workflow does)
+        run: node scripts/make-release-bundle.mjs
+      - name: Run it on workerd with a local D1 database and R2 bucket
+        run: node scripts/workerd-smoke.mjs
+      # 4.0: the same bundle on real Cloudflare (Worker edgepress-ci-staging, its own D1 and R2), for staging
+      # branches and releases. Skipped with a notice until the two secrets are added.
+      - name: Deploy to Cloudflare staging (edgepress-ci-staging) and test it there
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/staging/') || github.ref == 'refs/heads/main')
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/cf-staging.mjs
+
+  docker:
+    name: Docker build + smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t edgepress:ci -f apps/web/Dockerfile .
+
+      - name: Run container
+        run: |
+          docker run -d --name edgepress -e ADMIN_SECRET=ci-only-not-a-real-secret-123456789 -e SETUP_TOKEN=ci-only-not-a-real-setup-token-123456789 -e EDGEPRESS_INSECURE_HTTP=1 -p 3000:3000 -v edgepress-ci-data:/data edgepress:ci
+          # Wait for the server to answer (up to ~90s)
+          for i in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/setup || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          curl -sf http://localhost:3000/api/setup | grep -q '"done":false'
+
+      - name: Smoke test (setup → login → page live)
+        run: |
+          set -e
+          JAR=$(mktemp)
+          # First-run setup creates the Owner account
+          curl -sf -c "$JAR" -X POST http://localhost:3000/api/setup \
+            -H 'Content-Type: application/json' \
+            -d '{"siteName":"CI Smoke","password":"ci-password-1","setupToken":"ci-only-not-a-real-setup-token-123456789"}' | grep -q '"ok":true'
+          # Login works
+          curl -sf -b "$JAR" -c "$JAR" -X POST http://localhost:3000/api/admin/login \
+            -H 'Content-Type: application/json' \
+            -d '{"password":"ci-password-1"}' | grep -q '"role":"super"'
+          # Public pages render
+          curl -sf -o /dev/null http://localhost:3000/en
+          curl -sf -o /dev/null http://localhost:3000/sitemap.xml
+          # Content API 404s an unknown type (route wired)
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/content/nope)
+          [ "$code" = "404" ]
+          echo "Docker smoke test passed"
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker logs edgepress
+
+  release-tag:
+    name: Installer template tag exists
+    if: startsWith(github.ref, 'refs/tags/v') && github.repository == 'Mo-mac67/edgepress'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: CLI version matches the pushed tag and the tarball downloads
+        run: |
+          v="v$(node -p "require('./packages/create-edgepress/package.json').version")"
+          [ "$v" = "${GITHUB_REF_NAME}" ] || { echo "create-edgepress $v != tag ${GITHUB_REF_NAME}"; exit 1; }
+          curl -fsSIL "https://codeload.github.com/${{ github.repository }}/tar.gz/refs/tags/${GITHUB_REF_NAME}" >/dev/null
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Scaffold from the published tag exactly as a user would
+        run: node packages/create-edgepress/bin/index.mjs tag-site --no-install && test -f tag-site/package.json
+
+  installer:
+    name: Installer scaffolds a buildable project
+    # Downloads the template from GitHub, so it runs in the public repository only.
+    if: github.repository == 'Mo-mac67/edgepress'
+    runs-on: ubuntu-latest
+    # The published create-edgepress once shipped a scaffold with no
+    # packages/{core,ai} while tsconfig still aliased @edgepress/* at it, so
+    # `npx create-edgepress` produced a project that could not build — and
+    # nothing caught it. This job runs the CLI exactly as a new user would.
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Scaffold from this commit's CLI
+        run: |
+          node packages/create-edgepress/bin/index.mjs my-site --no-install
+        env:
+          # Pull the template from the branch under test, not from main.
+          EDGEPRESS_REPO: ${{ github.repository }}
+          EDGEPRESS_BRANCH: ${{ github.head_ref || github.ref_name }}
+
+      - name: The scaffold must be self-contained
+        run: |
+          cd my-site
+          test -d packages/core/src || { echo "::error::scaffold is missing packages/core"; exit 1; }
+          test -d packages/ai/src   || { echo "::error::scaffold is missing packages/ai"; exit 1; }
+          # aliases must point inside the scaffold, not at a monorepo parent
+          grep -q '"@edgepress/core": \["./packages/core/src/index.ts"\]' tsconfig.json \
+            || { echo "::error::tsconfig @edgepress aliases were not rewritten"; exit 1; }
+          # no personal deploy config may ever ship in a scaffold
+          ! grep -rqE 'cfat_|CLOUDFLARE_API_TOKEN=' . || { echo "::error::scaffold contains a credential"; exit 1; }
+
+      - name: It must actually build
+        run: |
+          cd my-site
+          npm install --no-audit --no-fund
+          npm run build

@@ -1,0 +1,29 @@
+{
+  "edgepressTheme": 1,
+  "name": "Forest Lux",
+  "description": "Deep forest on warm paper, serif headings (the KingsPro lux design).",
+  "theme": {
+    "preset": "forest-lux",
+    "colors": {
+      "brand": "#171917",
+      "brandDark": "#101210",
+      "brandSoft": "#ebece8",
+      "accent": "#006039",
+      "accentDark": "#00402a",
+      "accentSoft": "#e3efe8",
+      "accentInk": "#ffffff",
+      "bg": "#f7f6f2",
+      "surface": "#ffffff",
+      "heading": "#171917",
+      "sand": "#efede6",
+      "cream": "#f7f6f2",
+      "ink": "#171917",
+      "inkSoft": "#686d67",
+      "line": "#dedbd3",
+      "lineDark": "#33372f"
+    },
+    "fontPair": "lux",
+    "radius": "soft",
+    "headerStyle": "dark"
+  }
+}
